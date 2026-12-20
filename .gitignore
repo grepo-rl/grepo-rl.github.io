@@ -1,0 +1,5 @@
+# macOS folder metadata
+.DS_Store
+
+# The paper is under review; it is kept locally and not deployed yet.
+paper.pdf

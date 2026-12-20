@@ -1,0 +1,43 @@
+/* GREPO — one visual system for the film and the site.
+   Every colour is sampled from the paper's own figures (main_method.pdf, hardware_evaluation.pdf,
+   controlled_analysis.pdf, understanding_grepo.pdf), so a curve on the site is the same colour as in the paper. */
+:root {
+  /* surfaces */
+  --paper: #ffffff;        /* page / film background; also the simulator's cyclorama */
+  --paper-2: #eff2fa;
+  --card: #ffffff;
+  --ink: #0b132b;          /* figure titles in the paper */
+  --ink-2: #27304a;
+  --slate: #52647a;        /* italic annotations in Fig. 1 */
+  --mute: #8c96a2;         /* base policy */
+  --line: #dce2ee;
+  --hair: #edf0f6;
+  --night: #0d1020;        /* behind real-robot footage */
+
+  /* the method */
+  --grape: #8e56b7;        /* GREPO, the RL gradient */
+  --grape-deep: #693f90;   /* finetuned policy */
+  --grape-title: #7850a1;
+  --grape-wash: #f0e8f7;
+  --amber: #ffb347;        /* scaled success BC */
+  --amber-deep: #c97a12;   /* amber as text on paper */
+  --ochre: #bb862d;        /* base BC */
+  --sum: #567895;          /* the summed update, base-policy ring */
+  --gold: #bfa159;         /* success BC without rescaling */
+  --gold-wash: #e8d6a8;
+
+  /* the compared methods, as in Fig. 2 / Fig. 4 */
+  --full: #761b46;         /* OGPO  (Full) */
+  --residual: #4c7bbf;     /* DICE-RL (Residual) */
+  --steer: #1e3a6e;        /* DSRL-NA (Steer) */
+  --select: #e09a2b;       /* QC (Select); #ffb347 in the paper, darkened where it sits next to amber */
+
+  /* value landscape ramp (Fig. 1 colour bar) */
+  --v-lo: #f3f7fa;
+  --v-mid: #a8c1e0;
+  --v-hi: #925eb9;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}

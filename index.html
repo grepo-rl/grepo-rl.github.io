@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GREPO — What Truly Matters in RL Finetuning of Generative Robot Policies?</title>
+<meta name="description" content="GREPO combines full RL finetuning with success behavior cloning and rescales the BC gradient. 90%+ success on 12 simulated settings, validated on three real-world tasks.">
+<link rel="canonical" href="https://grepo-rl.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GREPO">
+<meta property="og:title" content="GREPO — What Truly Matters in RL Finetuning of Generative Robot Policies?">
+<meta property="og:description" content="GREPO combines full RL finetuning with success behavior cloning and rescales the BC gradient. 90%+ success on 12 simulated settings, validated on three real-world tasks.">
+<meta property="og:url" content="https://grepo-rl.github.io/">
+<meta property="og:image" content="https://grepo-rl.github.io/cover.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="900">
+<meta property="og:image:alt" content="GREPO title card with the paper title, authors and affiliations.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="citation_title" content="What Truly Matters in Reinforcement Learning Finetuning of Generative Robot Policies?">
+<meta name="citation_author" content="Xia, Jiawei">
+<meta name="citation_author" content="Yang, Feiyang">
+<meta name="citation_author" content="Niu, Haoyi">
+<meta name="citation_author" content="Xu, Haoran">
+<meta name="citation_author" content="Li, Dayou">
+<meta name="citation_author" content="Fan, Zhiwen">
+<meta name="citation_author" content="Tomizuka, Masayoshi">
+<meta name="citation_author" content="Wu, Ruihai">
+<meta name="citation_author" content="Sreenath, Koushil">
+<meta name="citation_publication_date" content="2026">
+<link rel="preload" as="font" type="font/woff2" href="fonts/LibertinusSerif-Semibold-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/LibertinusSerif-SemiboldItalic-latin.woff2" crossorigin>
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="grape.png">
+<link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="method.css">
+<link rel="stylesheet" href="tasks.css">
+<script>document.documentElement.className = 'js';</script>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top">GREPO<img src="grape.png" width="23" height="30" alt=""></a>
+  <nav><a href="#film">Film</a><a href="#problem">Analysis</a><a href="#approach">Anchor &amp; Method</a><a href="#simulation">Simulation</a><a href="#robots">Real robots</a><a href="#cite">Cite</a></nav>
+  <i class="nav-progress" id="navProg" aria-hidden="true"></i>
+</header>
+
+<main id="top">
+
+<!-- ================= hero ================= -->
+<section class="atlas" id="story" aria-label="Three ways to finetune">
+  <div class="atlas-stage">
+<section class="hero">
+  <div class="hero-text">
+<h1>What <em>Truly Matters</em> in <span class="term">Reinforcement Learning</span><br> Finetuning of Generative Robot&nbsp;Policies?</h1>
+<p class="algo"><b>GREPO</b><span>Gradient-Rescaled Off-Policy Optimization</span></p>
+<div class="byline"><span class="author-run"><a href="https://harroldx.github.io/" target="_blank" rel="noopener noreferrer">Jiawei Xia<sup>1*</sup></a><a href="https://felixyangucas.com/" target="_blank" rel="noopener noreferrer">Feiyang Yang<sup>1*</sup></a><a href="https://t6-thu.github.io/" target="_blank" rel="noopener noreferrer">Haoyi Niu<sup>1*✉</sup></a><a href="https://ryanxhr.github.io/" target="_blank" rel="noopener noreferrer">Haoran Xu<sup>2</sup></a></span><span class="author-run"><a href="https://edisiondyli.github.io/" target="_blank" rel="noopener noreferrer">Dayou Li<sup>3</sup></a><a href="https://phai-lab.github.io/" target="_blank" rel="noopener noreferrer">Zhiwen Fan<sup>3</sup></a><a href="https://msc.berkeley.edu/people/tomizuka.html" target="_blank" rel="noopener noreferrer">Masayoshi Tomizuka<sup>1†</sup></a></span><span class="author-run"><a href="https://warshallrho.github.io/" target="_blank" rel="noopener noreferrer">Ruihai Wu<sup>1†</sup></a><a href="https://hybrid-robotics.berkeley.edu/koushil/" target="_blank" rel="noopener noreferrer">Koushil Sreenath<sup>1†</sup></a></span></div>
+<div class="affiliations"><span><img src="berkeley.webp" alt="" width="52" height="52"><span><sup>1</sup> UC Berkeley</span></span><span><img src="austin.webp" alt="" width="52" height="52"><span><sup>2</sup> UT Austin</span></span><span><img src="tamu.webp" alt="" width="52" height="52"><span><sup>3</sup> Texas A&amp;M University</span></span></div>
+    <div class="author-notes">
+      <span><sup>*</sup> Equal contribution with random order.</span>
+      <span><sup>†</sup> Equal Advising.</span>
+      <span><sup>✉︎</sup> Correspondence to: <a href="mailto:niu@berkeley.edu">niu@berkeley.edu</a></span>
+    </div>
+    <div class="actions"><div class="cta">
+      <a class="btn primary" href="#film"><svg width="12" height="14" viewBox="0 0 12 14"><path d="M0 0L12 7L0 14Z" fill="currentColor"/></svg>Watch the film <span>1:20</span></a>
+      <span class="btn" role="link" aria-disabled="true"><svg width="17" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 2h8l4 4v12H4zM12 2v5h4M7 10h6m-6 3h5"/></svg>Paper</span>
+      <a class="btn" href="#cite">BibTeX</a>
+      <span class="btn" role="link" aria-disabled="true"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>Code <small>Coming soon</small></span>
+    </div>
+  </div>
+</div>
+  <a class="explore" href="#paths"><span>Finetuning for <strong>higher task success</strong></span> <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 2v18m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>
+</section>
+
+    <div class="wrap feature-pair landscape-spread">
+    <figure class="relief">
+      <div class="landscape-view">
+        <canvas id="lsCanvas" aria-label="Illustration of a robot policy improving over successive updates."></canvas>
+      </div>
+      <figcaption class="legend center vectors"><span class="lg"><i style="--c:var(--grape)"></i>RL gradient</span><span class="lg"><i style="--c:var(--amber)"></i>Recent successes</span><span class="lg"><i style="--c:var(--sum)"></i>The update</span>
+        <span class="value-key" aria-label="Schematic policy value. Darker purple indicates a higher chance of success."><span>Lower success</span><i></i><span>Higher success</span></span>
+      </figcaption>
+    </figure>
+    <div class="explain" id="paths">
+      <div class="map-title">
+        <h2>Finetuning for <em>higher success.</em></h2>
+        <p>Each point represents a robot policy. Darker purple means a higher task success rate.</p>
+        <p>Follow the <b class="path-blue">blue path</b> from the open circle. <b class="path-purple">RL</b> proposes a step. <b class="path-gold">Recent successes</b> guide it.</p>
+      </div>
+      <h2>Three ways <em>to finetune.</em></h2>
+      <p class="static-guide">Each point represents a robot policy. Darker purple means a higher task success rate.</p>
+      <div id="lsTabs" role="group" aria-label="Finetuning strategy"></div>
+      <div class="path-copy" id="pathCopy"></div>
+    </div>
+    </div>
+  </div>
+</section>
+<section class="wrap feature-pair" id="film" aria-label="Research film">
+  <div class="film-media">
+  <div class="player"><video id="filmVideo" controls playsinline preload="none" poster="cover.jpg" src="GREPO.mp4" aria-label="GREPO research film with English subtitles"></video></div>
+  <div class="chapter-list">
+    <div id="chapters" role="group" aria-label="Jump to a chapter in the film"></div>
+  </div>
+  </div>
+  <div class="film-abstract">
+    <h2>Abstract</h2>
+    <p>How can a robot improve beyond its demonstrations without losing what it learned? Reinforcement learning (RL) can correct the initial policy’s mistakes, but training can collapse.</p>
+    <p><strong>GREPO</strong> guides RL by imitating the robot’s own recent successes. Rescaling the imitation gradient leaves room for RL to explore better actions.</p>
+    <p>GREPO reaches <strong>over 90% success</strong> in all 12 simulation settings and improves performance on three real-world tasks.</p>
+  </div>
+</section>
+
+<section class="wrap sec" id="problem">
+  <div class="study-intro">
+    <div><h2>Controlled <em>analysis</em></h2>
+    <p class="lead">We compare four ways to finetune the same policy trained by behavior cloning (BC). Select, Steer and Residual stay close to the base policy. <strong>Full finetuning</strong> can move far beyond it.</p></div>
+    <video id="ink" muted loop playsinline preload="none" poster="ink.jpg" src="ink.mp4" aria-label="Line drawing of a bimanual robot performing a handoff"></video>
+  </div>
+  <div class="strategies">
+    <article style="--c:var(--select)"><canvas class="glyph" data-glyph="select" aria-hidden="true"></canvas><h3>Select <small>QC</small></h3><p>Chooses the action sequence with the highest predicted return (Q-value).</p></article>
+    <article style="--c:var(--steer)"><canvas class="glyph" data-glyph="steer" aria-hidden="true"></canvas><h3>Steer <small>DSRL-NA</small></h3><p>Learns how to change the input noise while keeping the base policy fixed.</p></article>
+    <article style="--c:var(--residual)"><canvas class="glyph" data-glyph="residual" aria-hidden="true"></canvas><h3>Residual <small>DICE-RL</small></h3><p>Learns a correction to the sequence of actions the base policy proposes.</p></article>
+    <article style="--c:var(--full)"><canvas class="glyph" data-glyph="full" aria-hidden="true"></canvas><h3>Full <small>OGPO</small></h3><p>Updates the policy itself, changing how it generates actions.</p></article>
+  </div>
+  <div id="findings">
+  <div class="explorer" data-tabs>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="far" aria-selected="true">It moves far</button>
+      <button role="tab" data-tab="fast" aria-selected="false">It moves fast</button>
+      <button role="tab" data-tab="hard" aria-selected="false">It fixes hard starts</button>
+      <button role="tab" data-tab="fall" aria-selected="false">It collapses</button>
+    </div>
+
+    <div class="pane split" data-pane="far">
+      <figure class="plot">
+        <div class="charts dist"><div class="chart" data-chart="dist" style="--h:350px"></div><div class="chart" data-chart="inset" style="--h:350px"></div></div>
+        <figcaption>Action distance is relative to the base policy’s own samples, shown on a log scale. <button class="replay" data-replay>Replay</button></figcaption>
+      </figure>
+      <div class="say"><h3>Full finetuning leaves the base distribution.</h3><p>Across tasks, its action sequences lie <b>8–42×</b> as far from the center of the base distribution as the base policy’s own samples. Select, Steer and Residual stay close to it.</p></div>
+    </div>
+
+    <div class="pane split" data-pane="fast" hidden>
+      <figure class="plot">
+        <div class="chart" data-chart="pace" style="--h:270px"></div>
+        <figcaption>Execution speed is measured relative to the demonstrations. <button class="replay" data-replay>Replay</button></figcaption>
+      </figure>
+      <div class="say"><h3>It finds faster behavior.</h3><p>Successful rollouts of Full finish about <b>11.5% faster</b> than the demonstrations. The three base-proximal strategies stay within 3% of demonstration pace.</p></div>
+    </div>
+
+    <div class="pane split" data-pane="hard" hidden>
+      <figure class="plot">
+        <div class="chart" data-chart="critical" style="--h:300px"></div>
+        <div class="charts two"><div class="chart" data-chart="flipSlope" style="--h:270px"></div><div class="chart" data-chart="flipGain" style="--h:270px"></div></div>
+        <figcaption>Critical starts are those where the base policy fails four times in a row. The lower panels compare hammer orientations on Transport (Mixed). <button class="replay" data-replay>Replay</button></figcaption>
+      </figure>
+      <div class="say"><h3>It gains most where the base policy is weakest.</h3><p>On Transport with the Mixed base policy, flipping the hammer drops success from <b>67.4% to 43.2%</b>. Full finetuning reaches <b>93.4%</b> on flipped starts.</p></div>
+    </div>
+
+    <div class="pane split" data-pane="fall" hidden>
+      <figure class="plot">
+        <div class="chart" data-chart="collapse" style="--h:300px"></div>
+        <div class="charts three"><div class="chart" data-chart="qCollapse" data-arg="0" style="--h:260px"></div><div class="chart" data-chart="qCollapse" data-arg="1" style="--h:260px"></div><div class="chart" data-chart="qCollapse" data-arg="2" style="--h:260px"></div></div>
+        <figcaption>Three checkpoints from the same ToolHang run compare critic estimates with discounted returns. Open circles mark failures. <button class="replay" data-replay>Replay</button></figcaption>
+      </figure>
+      <div class="say"><h3>A critic can overvalue failures.</h3><p>In this <b>ToolHang</b> run, the critic, which predicts future rewards, starts scoring failures as highly as successes. Success falls to zero. The RL gradient norm spikes shortly afterward.</p><p class="punch">RL needs <em>an anchor.</em></p></div>
+    </div>
+  </div></div>
+</section>
+<div id="approach">
+<section class="wrap sec" id="anchor">
+  <h2>So, <em>which anchor?</em></h2>
+  <p class="lead">Can we stabilize training without holding the policy back?</p>
+  <div class="choice">
+    <article class="dim"><h3>Base BC</h3><p class="what">Copy the action sequences the original policy would choose.</p><p>Keeps the policy close to the base policy, and limits exploration where the base policy fails.</p><canvas class="glyph wide" data-glyph="baseBC" aria-label="The policy is pushed away from the base policy by RL and held by a tether fixed at the base policy; it stops short of the high-value region."></canvas></article>
+    <article class="pick"><h3>Success BC</h3><p class="what">Copy the robot’s fastest recent successful attempts.</p><p>As the policy improves, the imitation targets evolve to include the new solutions RL discovers.</p><canvas class="glyph wide" data-glyph="successBC" aria-label="The policy leaves its successful rollouts behind as it moves; the anchor is their recent average, so it follows the policy to the high-value region."></canvas></article>
+  </div>
+<div class="anchor-study">
+<article id="direction-panel">
+<h3>Gradient direction</h3>
+<p>Mean cosine similarity to RL stays positive for Success BC. For Base BC it fluctuates around zero.</p>
+<div class="evidence-plot" id="alignment"></div>
+</article>
+<article id="scale-panel">
+<h3>Gradient scale</h3>
+<p>With equal loss weights, Success BC dominates the update. Success stays near the starting level on Transport and Can in the Focused setting.</p>
+<div class="evidence-plot" id="scale"></div>
+</article>
+</div>
+</section>
+<section class="wrap sec" id="method">
+  <h2><span class="grape">GREPO</span>: <b class="grape">G</b>radient-<b class="grape">RE</b>scaled Off-<b class="grape">P</b>olicy <b class="grape">O</b>ptimization</h2>
+  <p class="lead">GREPO anchors full RL finetuning to the policy’s own successes. It first matches the gradient norms, then weights imitation by <i>ρ</i>.</p>
+  <div class="method">
+    <div class="steps">
+      <article>
+        <h3 class="step-n">RL objective</h3>
+        <img class="gm-rl" src="method-rl.svg" alt="The clipped loss is the negative expectation of the mean over G paths of the minimum of R i times A i and the clipped ratio R i times A i.">
+        <p>GREPO applies this clipped loss to generation paths. It downweights advantages at stages where the critic ranks actions less reliably.</p>
+      </article>
+      <article>
+        <h3 class="step-n">Normalize</h3>
+        <img class="gm-norm" src="method-norm.svg" alt="Lambda t is the norm of the RL gradient divided by the maximum of the success BC gradient norm and delta. Multiply the success BC gradient by lambda t.">
+        <p>At each update, scale the success BC gradient to match the RL gradient’s norm while preserving its direction.</p>
+      </article>
+      <article class="update">
+        <h3 class="step-n">Actor objective</h3>
+        <img class="gm-actor" src="method-actor.svg" alt="L actor equals L RL plus rho times lambda t times L success.">
+        <p>The weight <i>ρ</i> controls how strongly recent successes guide the update.</p>
+      </article>
+    </div>
+    <div class="rescale" id="rescale">
+      <div class="gm-switch" id="rsTabs" role="group" aria-label="Gradient scaling">
+        <button type="button" data-s="0" aria-pressed="true">Unnormalized</button>
+        <button type="button" data-s="1" aria-pressed="false">
+          <svg class="gm-arrow" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" focusable="false">
+            <path d="M1.5 8h14m-5.8-5.5L15.5 8l-5.8 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>Normalized
+        </button>
+      </div>
+      <svg id="rsSvg" viewBox="0 0 520 300" role="img" aria-labelledby="rsCap" focusable="false">
+        <g fill="none" stroke-linecap="round">
+          <circle id="gm-ring" fill="none" stroke="var(--grape)" stroke-width="1.5" stroke-dasharray="1 6" />
+          <path id="gm-guides" stroke="var(--sum)" stroke-width="1.5" stroke-dasharray="5 5" />
+        </g>
+        <g id="gm-sum" style="color:var(--sum)"><path/><polygon/></g>
+        <g id="gm-bc" style="color:var(--amber)"><path/><polygon/></g>
+        <g id="gm-rl" style="color:var(--grape)"><path/><polygon/></g>
+        <circle cx="67" cy="245" r="5.5" fill="var(--ink)" />
+        <text id="gm-rl-tag" fill="var(--grape-deep)">g<tspan dy="6" class="gm-sub">RL</tspan></text>
+        <text id="gm-bc-tag" fill="#A65C04"><tspan id="gm-scale">ρ λ</tspan><tspan id="gm-index" dy="6" class="gm-sub">t</tspan><tspan id="gm-factor" dy="-6"> g</tspan><tspan dy="6" class="gm-sub">succ</tspan></text>
+        <text id="gm-sum-tag" text-anchor="middle" fill="var(--sum)">update</text>
+      </svg>
+      <p id="rsCap" class="rs-cap" aria-live="polite">With equal loss weights, success BC dominates the update.</p>
+      <label id="rsRhoWrap" for="rsRho">
+        <span>Imitation weight <i>ρ</i></span>
+        <input id="rsRho" type="range" min="0.25" max="3" step="0.05" value="1" disabled>
+        <output id="rsRhoOut" for="rsRho">1.00</output>
+      </label>
+      <p class="tiny" id="gm-hint">Select Normalized to adjust <i>ρ</i>. The arrows illustrate relative lengths.</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<section class="wrap sec" id="simulation">
+  <h2><em>90%+</em> in all 12 settings.</h2>
+  <p class="lead">Four tasks, each with three base policies. GREPO reaches over 90% success within 4M environment steps on Transport, Can and DrawerCleanup, and within 10M on ToolHang.</p>
+  <figure class="plot simfig" id="sim">
+    <div class="sampling">
+      <div class="sample-key">
+        <h3>Same size, <em>different coverage.</em></h3>
+        <p>Each panel shows the same 200 <strong>Transport</strong> demonstrations. Colored dots mark the 50 selected for each subset.</p>
+      </div>
+      <div class="sample-sets" id="simTabs" role="group" aria-label="Demonstrations used to train the base policy">
+        <button type="button" data-b="Focused" aria-pressed="true"><b>Focused</b><img src="subsets/Transport-Focused.png" alt="Transport, Focused subset" width="393" height="210"><span>Pick similar trajectories.</span></button>
+        <button type="button" data-b="Diverse" aria-pressed="false"><b>Diverse</b><img src="subsets/Transport-Diverse.png" alt="Transport, Diverse subset" width="393" height="210"><span>Add the farthest trajectory at each step.</span></button>
+        <button type="button" data-b="Mixed" aria-pressed="false"><b>Mixed</b><img src="subsets/Transport-Mixed.png" alt="Transport, Mixed subset" width="393" height="210"><span>Take half from each, with no repeats.</span></button>
+      </div>
+    </div>
+    <div class="charts four" id="simCharts"><div class="chart" style="--h:290px"></div><div class="chart" style="--h:290px"></div><div class="chart" style="--h:290px"></div><div class="chart" style="--h:290px"></div></div>
+    <div class="legend pick" id="simLegend">
+      <button class="lg strong" data-k="grepo"><i class="thick" style="--c:var(--grape)"></i>GREPO</button>
+      <button class="lg" data-k="dppo"><i style="--c:#526d83"></i>DPPO</button>
+      <button class="lg" data-k="fpo"><i style="--c:#a35657"></i>FPO++</button>
+      <button class="lg" data-k="reinflow"><i style="--c:#378b87"></i>ReinFlow</button>
+      <button class="lg" data-k="dice"><i class="dash" style="--c:var(--residual)"></i>DICE-RL</button>
+      <button class="lg" data-k="dsrl"><i class="dot" style="--c:var(--steer)"></i>DSRL-NA</button>
+      <button class="lg" data-k="qc"><i class="dash" style="--c:var(--select)"></i>QC</button>
+      <button class="lg" data-k="ogpo"><i class="dash" style="--c:var(--full)"></i>OGPO</button>
+    </div>
+    <figcaption>Solid curves show mean success with one standard deviation shaded. Dashed lines mark peak success in the controlled comparison. <button class="replay" data-replay>Replay</button></figcaption>
+  </figure>
+</section>
+<section id="robots"><div class="wrap sec" id="tasks">
+<h2>Real-world experiments</h2>
+<p class="lead">Select a moment to compare failure and success at the same stage of a task.</p>
+<div class="robot-tabs" aria-label="Robot tasks" role="group">
+<button aria-pressed="true"><small>01</small><span>Flower insertion</span></button>
+<button aria-pressed="false"><small>02</small><span>Drawer stowing</span></button>
+<button aria-pressed="false"><small>03</small><span>Bottle cap unscrewing</span></button></div>
+<article class="attempt" id="flower"><div class="compare">
+<div class="robot-pair">
+<div><div class="take"><video class="failure" muted controls playsinline preload="none" poster="miss.jpg" src="miss.mp4"></video></div>
+<div class="caption"><b>Failure</b><span class="why"></span></div></div>
+<div><div class="take"><video class="demo" muted controls playsinline preload="none" poster="flower.jpg" src="flower.mp4"></video></div>
+<div class="caption"><b>Success</b><span class="what"></span></div></div>
+</div>
+<div class="frame-study">
+<span>Freeze a moment</span>
+<div class="moments"><button></button><button></button><button></button></div>
+<output class="framepoint"></output></div>
+<div class="switches"><button class="sync">Replay both</button><button class="switch"></button><div class="speed" role="group" aria-label="Playback speed"><button>1×</button><button aria-pressed="true">2×</button><button>3×</button></div></div>
+</div>
+<div class="stage">
+<div aria-live="polite"><div class="mini platform"></div>
+<div class="metric"><span class="peak">65%</span><small>GREPO PEAK SUCCESS</small></div>
+<p class="taskText"></p></div><div class="rounds"></div>
+</div>
+</article>
+</div></section>
+
+<section class="wrap sec replay-lab">
+  <div class="pairs" id="pairs">
+    <div class="pairs-head">
+      <div><h3>Base policy and GREPO Compare</h3><p class="tiny">Simulation · Focused setting · One episode per policy at 2× speed. Times are in simulation seconds.</p></div>
+      <div class="tabs" id="pairTabs"><button data-t="transport" aria-selected="true">Transport</button><button data-t="can" aria-selected="false">Can</button><button data-t="dmg_drawer_cleanup" aria-selected="false">DrawerCleanup</button><button data-t="tool_hang" aria-selected="false">ToolHang</button></div>
+    </div>
+    <div class="pair-grid">
+      <figure><video id="pairL" muted playsinline preload="none"></video><figcaption><span class="chip base">Base policy</span></figcaption></figure>
+      <figure><video id="pairR" muted playsinline preload="none"></video><figcaption><span class="chip grepo">GREPO</span></figcaption></figure>
+    </div>
+    <div class="race" id="race">
+      <div class="lane base"><span class="who">Base policy</span><span class="track"><i id="raceL"></i><b id="raceLend"></b></span><span class="t" id="pairLs"></span></div>
+      <div class="lane grepo"><span class="who">GREPO</span><span class="track"><i id="raceR"></i><b id="raceRend"></b></span><span class="t" id="pairRs"></span></div>
+    </div>
+    <div class="pair-ctl"><button class="btn small" id="pairPlay">▶ Play both</button><span class="tiny" id="pairNote"></span></div>
+  </div>
+</section>
+<section class="wrap sec" id="cite">
+  <!-- Hidden until the paper is public (paper.pdf is not deployed yet). To restore, remove this comment wrapper:
+  <p class="more"><strong>For further analysis and experimental results, see the <a href="paper.pdf" target="_blank" rel="noopener">full paper ↗</a>.</strong></p>
+  -->
+  <h2>Citation</h2>
+  <p class="lead" id="paperLine">What Truly Matters in Reinforcement Learning Finetuning of Generative Robot Policies?</p>
+  <div class="bib"><button class="btn small" id="bibCopy">Copy BibTeX</button><pre id="bib"></pre></div>
+</section>
+
+</main>
+
+<footer class="wrap foot">
+  <span class="brand">GREPO</span>
+  <a href="mailto:niu@berkeley.edu">niu@berkeley.edu</a>
+  <a href="#top">Back to top ↑</a>
+</footer>
+
+<div class="tip" id="tip" hidden></div>
+
+<script src="shared/landscape.js"></script>
+<script src="shared/glyphs.js"></script>
+<script src="shared/figdata.js"></script>
+<script src="shared/charts.js"></script>
+<script src="site.js"></script>
+<script src="anchor.js"></script>
+<script src="method.js"></script>
+<script src="tasks.js"></script>
+</body></html>
