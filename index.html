@@ -190,53 +190,55 @@
 <section class="wrap sec" id="method">
   <h2><span class="grape">GREPO</span>: <b class="grape">G</b>radient-<b class="grape">RE</b>scaled Off-<b class="grape">P</b>olicy <b class="grape">O</b>ptimization</h2>
   <p class="lead">GREPO anchors full RL finetuning to the policy’s own successes. It first matches the gradient norms, then weights imitation by <i>ρ</i>.</p>
-  <div class="method">
-    <div class="steps">
-      <article>
-        <h3 class="step-n">RL objective</h3>
-        <img class="gm-rl" src="method-rl.svg" alt="The clipped loss is the negative expectation of the mean over G paths of the minimum of R i times A i and the clipped ratio R i times A i.">
-        <p>GREPO applies this clipped loss to generation paths. It downweights advantages at stages where the critic ranks actions less reliably.</p>
-      </article>
-      <article>
-        <h3 class="step-n">Normalize</h3>
-        <img class="gm-norm" src="method-norm.svg" alt="Lambda t is the norm of the RL gradient divided by the maximum of the success BC gradient norm and delta. Multiply the success BC gradient by lambda t.">
-        <p>At each update, scale the success BC gradient to match the RL gradient’s norm while preserving its direction.</p>
-      </article>
-      <article class="update">
-        <h3 class="step-n">Actor objective</h3>
-        <img class="gm-actor" src="method-actor.svg" alt="L actor equals L RL plus rho times lambda t times L success.">
-        <p>The weight <i>ρ</i> controls how strongly recent successes guide the update.</p>
-      </article>
-    </div>
-    <div class="rescale" id="rescale">
-      <div class="gm-switch" id="rsTabs" role="group" aria-label="Gradient scaling">
-        <button type="button" data-s="0" aria-pressed="true">Unnormalized</button>
-        <button type="button" data-s="1" aria-pressed="false">
-          <svg class="gm-arrow" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" focusable="false">
-            <path d="M1.5 8h14m-5.8-5.5L15.5 8l-5.8 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-          </svg>Normalized
-        </button>
+  <div class="method-pin">
+    <div class="method">
+      <div class="steps">
+        <article>
+          <h3 class="step-n">RL objective</h3>
+          <img class="gm-rl" src="method-rl.svg" alt="The clipped loss is the negative expectation of the mean over G paths of the minimum of R i times A i and the clipped ratio R i times A i.">
+          <p>GREPO applies this clipped loss to generation paths. It downweights advantages at stages where the critic ranks actions less reliably.</p>
+        </article>
+        <article>
+          <h3 class="step-n">Normalize</h3>
+          <img class="gm-norm" src="method-norm.svg" alt="Lambda t is the norm of the RL gradient divided by the maximum of the success BC gradient norm and delta. Multiply the success BC gradient by lambda t.">
+          <p>At each update, scale the success BC gradient to match the RL gradient’s norm while preserving its direction.</p>
+        </article>
+        <article class="update">
+          <h3 class="step-n">Actor objective</h3>
+          <img class="gm-actor" src="method-actor.svg" alt="L actor equals L RL plus rho times lambda t times L success.">
+          <p>The weight <i>ρ</i> controls how strongly recent successes guide the update.</p>
+        </article>
       </div>
-      <svg id="rsSvg" viewBox="0 0 520 300" role="img" aria-labelledby="rsCap" focusable="false">
-        <g fill="none" stroke-linecap="round">
-          <circle id="gm-ring" fill="none" stroke="var(--grape)" stroke-width="1.5" stroke-dasharray="1 6" />
-          <path id="gm-guides" stroke="var(--sum)" stroke-width="1.5" stroke-dasharray="5 5" />
-        </g>
-        <g id="gm-sum" style="color:var(--sum)"><path/><polygon/></g>
-        <g id="gm-bc" style="color:var(--amber)"><path/><polygon/></g>
-        <g id="gm-rl" style="color:var(--grape)"><path/><polygon/></g>
-        <circle cx="67" cy="245" r="5.5" fill="var(--ink)" />
-        <text id="gm-rl-tag" fill="var(--grape-deep)">g<tspan dy="6" class="gm-sub">RL</tspan></text>
-        <text id="gm-bc-tag" fill="#A65C04"><tspan id="gm-scale">ρ λ</tspan><tspan id="gm-index" dy="6" class="gm-sub">t</tspan><tspan id="gm-factor" dy="-6"> g</tspan><tspan dy="6" class="gm-sub">succ</tspan></text>
-        <text id="gm-sum-tag" text-anchor="middle" fill="var(--sum)">update</text>
-      </svg>
-      <p id="rsCap" class="rs-cap" aria-live="polite">With equal loss weights, success BC dominates the update.</p>
-      <label id="rsRhoWrap" for="rsRho">
-        <span>Imitation weight <i>ρ</i></span>
-        <input id="rsRho" type="range" min="0.25" max="3" step="0.05" value="1" disabled>
-        <output id="rsRhoOut" for="rsRho">1.00</output>
-      </label>
-      <p class="tiny" id="gm-hint">Select Normalized to adjust <i>ρ</i>. The arrows illustrate relative lengths.</p>
+      <div class="rescale" id="rescale">
+        <div class="gm-switch" id="rsTabs" role="group" aria-label="Gradient scaling">
+          <button type="button" data-s="0" aria-pressed="true">Unnormalized</button>
+          <button type="button" data-s="1" aria-pressed="false">
+            <svg class="gm-arrow" width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" focusable="false">
+              <path d="M1.5 8h14m-5.8-5.5L15.5 8l-5.8 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+            </svg>Normalized
+          </button>
+        </div>
+        <svg id="rsSvg" viewBox="0 0 520 300" role="img" aria-labelledby="rsCap" focusable="false">
+          <g fill="none" stroke-linecap="round">
+            <circle id="gm-ring" fill="none" stroke="var(--grape)" stroke-width="1.5" stroke-dasharray="1 6" />
+            <path id="gm-guides" stroke="var(--sum)" stroke-width="1.5" stroke-dasharray="5 5" />
+          </g>
+          <g id="gm-sum" style="color:var(--sum)"><path/><polygon/></g>
+          <g id="gm-bc" style="color:var(--amber)"><path/><polygon/></g>
+          <g id="gm-rl" style="color:var(--grape)"><path/><polygon/></g>
+          <circle cx="67" cy="245" r="5.5" fill="var(--ink)" />
+          <text id="gm-rl-tag" fill="var(--grape-deep)">g<tspan dy="6" class="gm-sub">RL</tspan></text>
+          <text id="gm-bc-tag" fill="#A65C04"><tspan id="gm-scale">ρ λ</tspan><tspan id="gm-index" dy="6" class="gm-sub">t</tspan><tspan id="gm-factor" dy="-6"> g</tspan><tspan dy="6" class="gm-sub">succ</tspan></text>
+          <text id="gm-sum-tag" text-anchor="middle" fill="var(--sum)">update</text>
+        </svg>
+        <p id="rsCap" class="rs-cap" aria-live="polite">With equal loss weights, success BC dominates the update.</p>
+        <label id="rsRhoWrap" for="rsRho">
+          <span>Imitation weight <i>ρ</i></span>
+          <input id="rsRho" type="range" min="0.25" max="3" step="0.05" value="1" disabled>
+          <output id="rsRhoOut" for="rsRho">1.00</output>
+        </label>
+        <p class="tiny" id="gm-hint">Select Normalized to adjust <i>ρ</i>. The arrows illustrate relative lengths.</p>
+      </div>
     </div>
   </div>
 </section>

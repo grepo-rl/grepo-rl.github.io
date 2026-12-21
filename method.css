@@ -43,6 +43,10 @@
 @media (max-width: 360px) {
   #rsTabs .gm-arrow { width: 20px; height:20px; margin-right: 5px; }
 }
+/* Scroll-driven stage (method.js adds .pinned when the two columns fit under the nav): the columns hold still
+   while the page travels --travel further, and that travel turns the unnormalized picture into the normalized one. */
+#method.pinned .method-pin::after { content: ""; display: block; height: var(--travel, clamp(1100px, 190vh, 2000px)); }
+#method.pinned .method { position: sticky; top: var(--pin-top, 84px); }
 @media (min-width: 900px) and (max-width: 1020px) {
   #method .method { grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); }
 }
