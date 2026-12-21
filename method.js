@@ -37,29 +37,68 @@
     arrow('gm-rl', r);
     arrow('gm-bc', b);
     attrs(at('gm-guides'), { d: 'M' + r + 'L' + u + 'L' + b, opacity: .44 });
-    attrs(at('gm-ring'), { cx: O[0], cy: O[1], r: rl, opacity: progress * .62 });
+    attrs(at('gm-ring'), { cx: O[0], cy: O[1], r: rl, opacity: progress * .62, 'stroke-dashoffset': -progress * 70 });
     attrs(at('gm-rl-tag'), { x: r[0] - 43, y: r[1] - 12 });
     attrs(at('gm-sum-tag'), { x: Math.max(185, u[0] - 8), y: u[1] - 22 });
-    attrs(at('gm-bc-tag'), { x: Math.max(134, b[0] - 58), y: b[1] + 40 });
+    // The scale factor fades in over the second half of the change, in front of g_succ, which keeps its place meanwhile.
+    const shown = clamp((progress - .5) / .45);
+    attrs(at('gm-bc-tag'), { x: Math.max(134, b[0] - 58) - lead * (1 - shown), y: b[1] + 40 });
+    at('gm-scale').setAttribute('fill-opacity', shown);
+    at('gm-index').setAttribute('fill-opacity', shown);
+  }
+  // Width of "ρ λt " in the label, measured once the text can be laid out.
+  let lead = 46;
+  function measure() {
+    try { const w = at('gm-bc-tag').getSubStringLength(0, 5); if (w > 0) lead = w; } catch (_) {}
+    render();
   }
 
   // Pacing of the pinned stage, as shares of its travel (--travel in method.css): the unnormalized picture rests for
   // HOLD, the change takes MORPH, and the rest is left for the normalized picture and its slider. However fast the
   // page is flicked, the whole change takes at least SLOWEST seconds.
   const HOLD = .08, MORPH = .6, SLOWEST = .8;
+  // The picture is carried by a spring, so it glides after the scroll, lands a touch past the mark and settles.
+  const STIFF = 120, DAMP = 14;
 
   // One number describes the diagram: mix = 0 is the unnormalized picture, mix = 1 the normalized one.
-  // A click or the first view plays it over time; on a pinned stage the scroll position sets it.
-  let mix = 0, goal = 0, normalized = null, timed = null, raf = 0, last = 0;
+  // On a pinned stage the scroll position sets where it should be (goal); a click or the first view leads it there.
+  let mix = 0, vel = 0, goal = 0, pace = 1 / SLOWEST, led = false, normalized = null, raf = 0, last = 0;
   let pinned = false, pinTop = 0, demoRho = null;
   // While scrolling carries the picture from one state to the other, the caption says what is changing (phase 1).
-  let phase = 0;
-  const say = (id, text) => { const el = at(id); if (el.textContent !== text) el.textContent = text; };
+  let phase = 0, told = 0;
+  function say(id, text, fade) {
+    const el = at(id);
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (!fade || reduced.matches) return;
+    el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
+  }
   function render() {
-    paint({ rl: lerp(36, 105, mix), bc: lerp(389, 105 * (demoRho ?? Number(slider.value)), mix), progress: mix });
+    const m = clamp(mix);
+    paint({ rl: lerp(36, 105, mix), bc: lerp(389, 105 * (demoRho ?? Number(slider.value)), mix), progress: m });
+    // The pill reaches for the other label first and lets go of this one last, thinning a little while stretched.
+    modes.style.setProperty('--a', Math.pow(m, 2.6).toFixed(4));
+    modes.style.setProperty('--b', (1 - Math.pow(1 - m, 2.6)).toFixed(4));
+    modes.style.setProperty('--t', (2.5 * Math.sin(Math.PI * m)).toFixed(2) + 'px');
+    modes.classList.toggle('moving', m > 0 && m < 1);
+  }
+  // A ripple leaves the circle at the moment the success BC arrow lands on it.
+  const ripple = at('gm-ring').cloneNode();
+  ripple.id = 'gm-ripple';
+  ripple.removeAttribute('stroke-dasharray');
+  at('gm-ring').after(ripple);
+  let landed = false;
+  function land() {
+    const on = mix >= 1 - EDGE;
+    if (on && !landed && !reduced.matches) {
+      attrs(ripple, { cx: O[0], cy: O[1], r: 105 });
+      ripple.classList.remove('go'); void ripple.getBoundingClientRect(); ripple.classList.add('go');
+    }
+    landed = on;
   }
   function describe() {
-    const v = Number(slider.value);
+    const v = Number(slider.value), kind = phase === 1 ? 1 : normalized ? 2 : 0, fade = kind !== told;
+    told = kind;
     at('rsRhoOut').value = v.toFixed(2);
     say('rsCap', phase === 1
       ? 'Success BC shrinks to the dotted circle, the RL gradient’s norm. Its direction stays.'
@@ -67,10 +106,10 @@
         ? 'With equal loss weights, success BC dominates the update.'
         : v === 1
           ? 'With ρ = 1, the two gradients have equal norms. Both directions contribute to the update.'
-          : 'At ρ = ' + v.toFixed(2) + ', the weighted success BC gradient is ' + v.toFixed(2) + '× the length of the RL gradient.');
+          : 'At ρ = ' + v.toFixed(2) + ', the weighted success BC gradient is ' + v.toFixed(2) + '× the length of the RL gradient.', fade);
     say('gm-hint', normalized
       ? 'Drag the slider to change how strongly imitation guides the update.'
-      : (pinned ? 'Keep scrolling to normalize.' : 'Select Normalized to adjust ρ.') + ' The unscaled arrows are schematic.');
+      : (pinned ? 'Keep scrolling to normalize.' : 'Select Normalized to adjust ρ.') + ' The unscaled arrows are schematic.', fade);
   }
   function setNormalized(enable) {
     if (enable === normalized) return;
@@ -78,9 +117,6 @@
     slider.disabled = !enable;
     modes.dataset.mode = enable ? 'normalized' : 'raw';
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(enable === (i === 1))));
-    at('gm-scale').textContent = enable ? 'ρ λ' : '';
-    at('gm-index').textContent = enable ? 't' : '';
-    at('gm-factor').setAttribute('dy', enable ? '-6' : '0');
     if (!enable) stopDemo();
     describe();
   }
@@ -97,27 +133,26 @@
     raf = 0;
     const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
     last = now;
-    if (timed) {
-      const t = reduced.matches ? 1 : clamp((now - timed.start) / timed.ms);
-      mix = lerp(timed.from, timed.to, smooth(t));
-      if (t >= 1) timed = null;
-    } else {
-      // Ease toward the scroll position, no faster than SLOWEST allows.
-      const want = lerp(mix, goal, 1 - Math.pow(.8, dt * 60)), most = dt / SLOWEST;
-      mix = Math.abs(goal - mix) < .002 ? goal : mix + clamp(want - mix, -most, most);
-      sync();
+    if (reduced.matches) { mix = goal; vel = 0; }
+    else {
+      // The spring pulls toward the goal, no faster than the current pace allows.
+      vel = clamp(vel + (STIFF * (goal - mix) - DAMP * vel) * dt, -pace, pace);
+      mix += vel * dt;
+      if (Math.abs(goal - mix) < .0015 && Math.abs(vel) < .02) { mix = goal; vel = 0; }
     }
+    if (!led) sync();
+    land();
     // The unnormalized picture does not depend on rho, so that is the moment to put the slider back.
     if (mix === 0 && slider.value !== '1') { slider.value = '1'; describe(); }
     render();
-    if (timed || mix !== goal) raf = requestAnimationFrame(step);
-    else { last = 0; if (mix === 1) demo(); }
+    if (mix !== goal) raf = requestAnimationFrame(step);
+    else { last = 0; led = false; if (mix === 1) demo(); }
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(step); };
-  // A click answers at once: the switch flips now and the arrows follow.
-  function play(enable, ms) {
+  // A click answers at once: the labels change now and the picture follows, the whole way in about `seconds`.
+  function play(enable, seconds) {
     goal = enable ? 1 : 0;
-    timed = { from: mix, to: goal, start: performance.now(), ms };
+    led = true; pace = 1 / seconds;
     phase = enable ? 2 : 0;
     setNormalized(enable);
     describe();
@@ -158,10 +193,10 @@
     if (!pinned) return;
     const p = clamp((pinTop - pin.getBoundingClientRect().top) / Math.max(1, travel()));
     const next = smooth(clamp((p - HOLD) / MORPH));
-    if (next === goal && !timed && !snap) return;
-    goal = next; timed = null;
+    if (next === goal && !led && !snap) return;
+    goal = next; led = false; pace = 1 / SLOWEST;
     if (goal > 0) demoWanted = true;
-    if (snap) { mix = goal; sync(); render(); }
+    if (snap) { mix = goal; vel = 0; sync(); landed = mix >= 1 - EDGE; render(); }
     else wake();
   }
   function layout() {
@@ -173,7 +208,7 @@
     if (fits !== pinned) {
       pinned = fits;
       root.classList.toggle('pinned', pinned);
-      if (!pinned) { goal = normalized ? 1 : 0; timed = null; wake(); }
+      if (!pinned) { goal = normalized ? 1 : 0; led = false; wake(); }
       describe();
     }
     ready = true;
@@ -181,7 +216,7 @@
   }
   buttons.forEach((button, i) => button.addEventListener('click', () => {
     seen = true;
-    if (!pinned) { play(i === 1, 600); return; }
+    if (!pinned) { play(i === 1, .45); return; }
     if ((i === 1) === normalized) return;
     // On the pinned stage the scroll position is the switch, so a click moves the page to that picture.
     scrollTo({ top: scrollY + pin.getBoundingClientRect().top - pinTop + travel() * (i ? HOLD + MORPH + .04 : .02), behavior: 'smooth' });
@@ -200,13 +235,21 @@
       waiting ||= setTimeout(() => {
         if (seen || pinned) return;
         seen = true; demoWanted = true;
-        if (!normalized) play(true, 1600);
+        if (!normalized) play(true, 1.2);
       }, 700);
     } else { clearTimeout(waiting); waiting = 0; }
   }, { threshold: [0, .6] }).observe(at('rsSvg'));
 
+  // The pill: both labels again, in white on dark, clipped to wherever the switch currently is.
+  const lit = document.createElement('span');
+  lit.className = 'gm-lit';
+  lit.setAttribute('aria-hidden', 'true');
+  buttons.forEach(button => { const copy = document.createElement('span'); copy.innerHTML = button.innerHTML; lit.appendChild(copy); });
+  modes.appendChild(lit);
+
   setNormalized(false);
-  render();
+  measure();
+  document.fonts.ready.then(measure);
   layout();
   addEventListener('scroll', () => follow(false), { passive: true });
   addEventListener('resize', layout);

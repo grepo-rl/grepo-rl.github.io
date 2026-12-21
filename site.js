@@ -112,11 +112,15 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
     });
   };
   const hero=section.querySelector('.hero'),explain=$('paths');
-  const compareAt=.37;
+  // The pinned stage, as shares of its travel: the title clears and the landscape settles; the first picture
+  // draws its path over MAP; DIVIDE takes that picture away, rests, then brings the comparison in; the three paths
+  // share what is left.
+  const MAP=[.17,.33],DIVIDE=[.36,.46],compareAt=DIVIDE[1];
   function render(raw,now){
-    const intro=pinned?1-ease(clamp(raw/.125)):1;
-    const reveal=pinned?ease(clamp((raw-.075)/.12)):1;
-    const compare=pinned?ease(clamp((raw-.273)/(compareAt-.273))):1;
+    const intro=pinned?1-ease(clamp(raw/.1)):1;
+    const reveal=pinned?ease(clamp((raw-.06)/.1)):1;
+    const part=(DIVIDE[1]-DIVIDE[0])*.4;
+    const compare=pinned?.5*ease(clamp((raw-DIVIDE[0])/part))+.5*ease(clamp((raw-DIVIDE[1]+part)/part)):1;
     const css=stage.style;
     css.setProperty('--intro',intro);
     css.setProperty('--reveal',reveal);
@@ -131,9 +135,12 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
       const drift=(1-reveal)*Math.sin(elapsed*.61);
       css.setProperty('--drift',drift);
       css.setProperty('--lift',(1-reveal)*Math.sin(elapsed*.9));
-      paint(cv,{mode:'c',u:.36+.64*clamp((phase-.9)/5.3),lean:lean+.9*drift,relief:1,labels:0,
+      // Behind the title the path plays on its own clock. As the landscape settles it rewinds to its first step,
+      // and from there the scroll draws it to the summit, so the first picture is complete before it leaves.
+      const loose=.36+.64*clamp((phase-.9)/5.3),drawn=lerp(.36,1,clamp((raw-MAP[0])/(MAP[1]-MAP[0])));
+      paint(cv,{mode:'c',u:lerp(loose,drawn,reveal),lean:lean+.9*drift+.14*Math.sin(compare*Math.PI),relief:1,labels:0,
         reveal:1,island:0,pulse:phase*.5%1,grain:intro,time:elapsed,
-        pathAlpha:(1-clamp((phase-8.3)/.9))*clamp(1-compare*2)});
+        pathAlpha:lerp(1-clamp((phase-8.3)/.9),1,reveal)*clamp(1-compare*2)});
       return;
     }
     css.removeProperty('--drift');
@@ -153,10 +160,16 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
   const top=()=>parseFloat(getComputedStyle(stage).top)||0;
   const span=()=>Math.max(1,section.offsetHeight-stage.offsetHeight);
   const measure=()=>clamp((top()-section.getBoundingClientRect().top)/span());
+  // Scrolling down, the stage never plays faster than start to end in FLOOR seconds, so a fast flick is still seen;
+  // the picture then catches up at that pace. Scrolling back up follows the page directly.
+  const FLOOR=8;
+  let last=0,width=0;
   function tick(now){
     raf=0;
-    if(!visible)return;
+    if(!visible){last=0;return}
     if(t0===null)t0=now;
+    const dt=last?Math.min(.05,(now-last)/1000):1/60;
+    last=now;
     lean+=(want-lean)*.075;
     if(Math.abs(want-lean)<.0005)lean=want;
     // Fade each heading just before it would slide behind the floating navigation.
@@ -164,13 +177,15 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
     explain.style.maskImage=crop?'linear-gradient(transparent '+crop+'px,black '+(crop+20)+'px)':'';
     const timed=REDUCED?1:clamp((now-playFrom)/4700);
     const target=pinned?measure():lerp(seg[manual][0],seg[manual][1],timed);
-    progress=pinned?lerp(progress,target,.16):target;
+    progress=pinned?Math.min(lerp(progress,target,1-Math.pow(.84,dt*60)),progress+dt/FLOOR):target;
     if(Math.abs(progress-target)<.0005)progress=target;
     render(progress,now);
     if(lean!==want||progress!==target||(pinned?progress<compareAt:timed<1))wake();
+    else last=0;
   }
   function wake(){if(visible&&!raf)raf=requestAnimationFrame(tick)}
   function resize(){
+    const was=pinned;
     pinned=media.matches && hero.querySelector('.hero-text').offsetHeight+153<=innerHeight;
     section.classList.toggle('pinned',pinned);
     if(pinned){
@@ -181,20 +196,25 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
       const fit=Math.min(cv.clientWidth,1.5*cv.clientHeight);
       const size=innerWidth>900?Math.max(frame.width*1.27,frame.height*1.92):Math.min(frame.height*1.8,frame.width*4);
       stage.style.setProperty('--magnify',Math.max(0,size/fit-1));
-      progress=measure();
+      // A phone's toolbar sliding away also fires resize; that must not cut the catching-up short.
+      if(!was||width!==innerWidth)progress=measure();
     }
+    width=innerWidth;
     wake();
   }
   section.querySelector('.explore').addEventListener('click',e=>{
     if(!pinned)return;
     e.preventDefault();
-    scrollTo({top:scrollY+section.getBoundingClientRect().top+.229*span(),behavior:'smooth'});
+    scrollTo({top:scrollY+section.getBoundingClientRect().top+(MAP[1]+.01)*span(),behavior:'smooth'});
   });
   document.fonts.ready.then(resize);
   buttons.forEach((b,i)=>b.addEventListener('click',()=>{
     if(pinned){
       const y=scrollY+section.getBoundingClientRect().top-top();
-      scrollTo({top:y+lerp(compareAt,1,seg[i][1])*span(),behavior:'smooth'});
+      // Draw the chosen path now instead of first replaying the ones before it. The stage is pinned, so the
+      // page can move there at once without anything on screen jumping.
+      progress=Math.max(progress,lerp(compareAt,1,seg[i][0]));
+      scrollTo({top:y+lerp(compareAt,1,seg[i][1])*span(),behavior:'instant'});
     }else{
       manual=i;playFrom=performance.now();wake();
     }
@@ -207,7 +227,8 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
   addEventListener('scroll',wake,{passive:true});
   addEventListener('resize',resize);
   media.addEventListener('change',resize);
-  whenVisible(stage,v=>{visible=v;if(v){if(t0===null)playFrom=performance.now();wake()}},{threshold:0});
+  // Coming back to the stage from elsewhere on the page shows where the page is, without replaying up to it.
+  whenVisible(stage,v=>{visible=v;if(v){if(t0===null)playFrom=performance.now();if(pinned)progress=measure();wake()}},{threshold:0});
   resize();
 }
 
@@ -454,9 +475,14 @@ $$('.strategies article, .choice article, .scalebox, .rescale').forEach(el => {
   const tabs=$$('[data-tab]',stage), panes=$$('[data-pane]',stage);
   const wide=matchMedia('(min-width: 1021px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)');
   let index=-1, frame=0;
+  // Scrolling down fast never skips a finding: once the stage has locked in place, each finding stays up for DWELL ms
+  // before the next one replaces it. Scrolling back up, a tab, or arriving from elsewhere shows the right one at once.
+  const DWELL=1100;
+  let since=0, engaged=false, away=true, timer=0;
   const select=i=>{
     if(i===index)return;
     index=i;
+    since=performance.now();
     tabs.forEach((b,k)=>{
       b.setAttribute('aria-selected',i===k);
       if(wide.matches)panes[k].hidden=k!==i;
@@ -468,9 +494,18 @@ $$('.strategies article, .choice article, .scalebox, .rescale').forEach(el => {
   function sync(){
     frame=0;
     const rect=area.getBoundingClientRect();
-    if(rect.top>innerHeight || rect.bottom<0)return;
-    if(wide.matches)select(Math.min(3,Math.floor(4*clamp((top-rect.top)/span()))));
-    else{
+    if(rect.top>innerHeight || rect.bottom<0){away=true;engaged=false;return}
+    if(wide.matches){
+      const p=(top-rect.top)/span(), want=Math.min(3,Math.floor(4*clamp(p))), now=performance.now();
+      if(p>0&&!engaged)since=now;
+      engaged=p>0;
+      if(away||!engaged||want<=index){away=false;select(want);return}
+      const left=since+DWELL-now;
+      clearTimeout(timer);
+      if(left>0){timer=setTimeout(tick,left+10);return}
+      select(index+1);
+      if(want>index)timer=setTimeout(tick,DWELL+10);
+    }else{
       let k=0;
       panes.forEach((p,i)=>{if(p.getBoundingClientRect().top<=Math.max(200,innerHeight*.34))k=i});
       select(k);
@@ -479,7 +514,7 @@ $$('.strategies article, .choice article, .scalebox, .rescale').forEach(el => {
   function tick(){if(!frame)frame=requestAnimationFrame(sync)}
   function setup(){
     area.classList.toggle('pinned',wide.matches);
-    index=-1;
+    index=-1; away=true;
     panes.forEach(p=>p.hidden=false);
     select(0);
     sync();

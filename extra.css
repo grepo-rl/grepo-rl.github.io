@@ -64,7 +64,7 @@
 #findings .explorer{margin:0}
 #findings .tabs{width:100%;display:grid;grid-template-columns:repeat(4,1fr)}
 #findings .tabs button{font-size:16px;height:43px}
-#findings.pinned{height:355vh}
+#findings.pinned{height:500vh}
 #findings.pinned .explorer{position:sticky;top:80px;height:calc(100vh - 98px);display:flex;flex-direction:column;justify-content:center}
 #findings.pinned .pane{min-height:min(620px,calc(100vh - 190px));align-items:center}
 #findings.pinned .say{position:static}
@@ -264,7 +264,7 @@
 #nav .nav-progress{bottom:0}
 .atlas{text-align:center;isolation:isolate}
 .atlas-stage{display:flex;flex-direction:column;align-items:center;position:relative;overflow:clip;--compare:1;--reveal:1;--intro:1}
-.atlas.pinned{height:450svh}
+.atlas.pinned{height:660svh}
 .atlas.pinned .atlas-stage{position:sticky;top:0;height:100svh;justify-content:center;padding:78px 0 16px}
 .atlas .hero{position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:100svh;padding:85px 18px 64px;z-index:3;order:-2}
 .atlas.pinned .hero{position:absolute;inset:0;opacity:var(--intro);transform:translateY(calc((var(--intro) - 1)*32px));background:radial-gradient(ellipse at center,#fffffff7, #ffffffcf 36%,#ffffff00 75%)}
@@ -278,10 +278,13 @@
 .explore::before{content:"";display:block;width:53px;height:7px;border-radius:12px;background:linear-gradient(90deg,#cfe2f7,#bb9dda,#8e56b7)}
 .explore:hover{text-decoration:underline;text-underline-offset:5px}
 .atlas .explain{position:relative;z-index:2;min-width:0}
-.atlas.pinned .explain>:not(.map-title){opacity:calc(2 * var(--compare) - 1)}
+/* The comparison arrives after the first picture has left: heading, then the list, then the caption, each rising into place. */
+.atlas.pinned .explain>:not(.map-title){--in:clamp(0,calc((var(--compare) - var(--from,.5))/.3),1);opacity:var(--in);transform:translateY(calc((1 - var(--in))*20px))}
+.atlas.pinned .explain>#lsTabs{--from:.6}
+.atlas.pinned .explain>#pathCopy{--from:.7}
 .map-title,.pinned .static-guide{display:none}
 .static-guide{font-size:15px;color:var(--slate);margin:12px auto;max-width:90%;text-wrap:balance}
-.pinned .map-title{display:block;position:absolute;inset:0;align-content:center;pointer-events:none;opacity:calc(var(--reveal) - 2 * var(--compare))}
+.pinned .map-title{display:block;position:absolute;inset:0;align-content:center;pointer-events:none;opacity:calc(var(--reveal) - 2 * var(--compare));transform:translateY(calc((1 - var(--reveal))*22px - var(--compare)*44px))}
 /* Each spread shares the body gutters, the media edge and the text column. */
 .feature-pair{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(315px,1fr);gap:4.2%;align-items:center;text-align:left}
 .feature-pair h2{font:500 clamp(35px,3.45vw,46px)/1.09 var(--serif);letter-spacing:-.026em;text-wrap:balance}
@@ -302,6 +305,9 @@
 }
 .atlas .vectors{opacity:clamp(0,calc(2 * var(--reveal) - 1),1);min-height:30px;gap:10px 18px}
 @media(min-width:901px){
+ /* Words on the left, landscape on the right. */
+ .atlas .feature-pair{grid-template-columns:minmax(315px,1fr) minmax(0,2.2fr)}
+ .atlas .explain{order:-1}
  .atlas .explain h2{margin-bottom:24px}
  .atlas .explain #lsTabs{flex-direction:column;margin:0}
  .atlas #lsTabs button{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:19px;text-align:left}

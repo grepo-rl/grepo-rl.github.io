@@ -280,18 +280,32 @@ const wide=matchMedia('(min-width:1024px) and (min-height:710px) and (prefers-re
 let pinned=false,current=-1
 const inset=76
 const travel=()=>Math.max(1,reel.offsetHeight-root.offsetHeight)
+// Scrolling down fast never skips a task: once the stage has locked in place, each task stays up for DWELL ms before
+// the next one replaces it. Scrolling back up, a tab, or arriving from elsewhere shows the right one at once.
+const DWELL=1100
+let since=0,engaged=false,away=true,timer=0
 function selectTask(i){
   if(i===current)return
   current=i
+  since=performance.now()
   press(tabButtons,i)
   articles.forEach((section,j)=>section.hidden=pinned&&j!==i)
   pairs.forEach(pair=>pair.update())
 }
 function followTasks(){
-  const top=reel.getBoundingClientRect().top
+  const {top,bottom}=reel.getBoundingClientRect()
   if(pinned){
-    const part=Math.floor((inset-top)*articles.length/travel())
-    selectTask(Math.max(0,Math.min(articles.length-1,part)))
+    const p=(inset-top)/travel(),now=performance.now()
+    const want=Math.max(0,Math.min(articles.length-1,Math.floor(p*articles.length)))
+    const out=top>innerHeight||bottom<0
+    if(p>0&&!out&&!engaged)since=now
+    engaged=p>0&&!out
+    if(out||away||!engaged||want<=current){away=out;selectTask(want);return}
+    const left=since+DWELL-now
+    clearTimeout(timer)
+    if(left>0){timer=setTimeout(followTasks,left+10);return}
+    selectTask(current+1)
+    if(want>current)timer=setTimeout(followTasks,DWELL+10)
   }else{
     let i=0
     while(i+1<articles.length&&articles[i+1].getBoundingClientRect().top<innerHeight*.43)i++
@@ -302,6 +316,7 @@ function layoutTasks(){
   pinned=wide.matches
   reel.classList.toggle('pinned',pinned)
   current=-1
+  away=true
   followTasks()
   if(pinned&&root.scrollHeight>root.clientHeight+1){
     pinned=false

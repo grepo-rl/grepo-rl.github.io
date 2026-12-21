@@ -17,23 +17,40 @@
 #rsRho { width: 100%; height: 36px; margin: 0; }
 #rsRhoOut { text-align: right; color: var(--grape-deep); font-variant-numeric: tabular-nums; font-weight: 600; }
 #rsCap { font-size: 16px; line-height: 1.48; color: var(--ink-2); min-height: 3.15em; }
+#rsRhoWrap { transition: color .4s; }
+#rsRho { transition: opacity .4s; }
 #rsRhoWrap:has(input:disabled) { color: var(--slate); }
+/* A caption that changes its message fades in; a ripple leaves the circle when the arrow lands on it. */
+#rescale .swap { animation: gm-swap .36s var(--e-out, ease-out); }
+@keyframes gm-swap { from { opacity: 0; transform: translateY(5px); } }
+#gm-ripple { opacity: 0; transform-box: fill-box; transform-origin: center; }
+#gm-ripple.go { animation: gm-land .9s var(--e-out, ease-out); }
+@keyframes gm-land { from { opacity: .55; transform: scale(1); } to { opacity: 0; transform: scale(1.2); } }
 #gm-hint { margin-top: 6px; }
 #rsTabs { display: flex; position: relative; align-items: stretch; border-radius: 32px; border: 1px solid var(--line); background: var(--paper); padding: 4px; isolation: isolate; }
-#rsTabs::before { content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc(50% - 4px); background: var(--ink); border-radius: 30px; transition: transform .42s var(--e-out, ease); }
-#rsTabs[data-mode="normalized"]::before { transform: translateX(100%); }
-#rsTabs button { flex: 1; position: relative; padding: 0 4px; min-height: 38px; border-radius: 30px; font: 500 15px var(--sans); color: var(--slate); transition: color .25s; }
-#rsTabs button[aria-pressed=true] { color: #fff; }
+/* The dark pill is a clipped copy of both labels in white (.gm-lit, added by method.js), so it can rest anywhere
+   between the two and whatever it covers still reads. Its right edge (--b) leads and its left edge (--a) follows,
+   both running from 0 (unnormalized) to 1 (normalized); --t thins it while it is stretched across both. */
+#rsTabs .gm-lit { position: absolute; inset: 4px; z-index: 1; display: flex; border-radius: 30px; background: var(--ink); color: #fff; pointer-events: none;
+  clip-path: inset(var(--t, 0px) calc((1 - var(--b, 0)) * 50%) var(--t, 0px) calc(var(--a, 0) * 50%) round 30px); }
+#rsTabs button, #rsTabs .gm-lit span { flex: 1; padding: 0 4px; min-height: 38px; border-radius: 30px; font: 500 15px var(--sans); }
+#rsTabs button { position: relative; color: var(--slate); transition: color .25s; }
 #rsTabs button[aria-pressed=false]:hover { color: var(--grape-deep); }
-#rsTabs [data-s="1"] { display: inline-flex; align-items: center; justify-content: center; }
+#rsTabs [data-s="1"], #rsTabs .gm-lit span { display: inline-flex; align-items: center; justify-content: center; }
+#rsTabs [data-s="1"], #rsTabs .gm-lit span + span { font-weight: 600; }
 
 #rsTabs[data-mode="raw"] [data-s="1"] { color: var(--grape-deep); font-weight: 600; background: #f4effb; }
+/* The tint gives way as the pill arrives, so no rim of it shows around the pill. */
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  #rsTabs[data-mode="raw"] [data-s="1"]:not(:hover) { background: color-mix(in srgb, #f4effb calc((1 - var(--b, 0)) * 100%), transparent); }
+}
 #rsTabs[data-mode="raw"] [data-s="1"]:hover { background: #ede3f8; }
 #rsTabs .gm-arrow { display: block; flex: 0 0 auto; width: 26px; height: 26px; padding: 4px; margin-right: 9px; background: var(--grape-deep); color:white; border-radius:50%; }
-#rsTabs [aria-pressed=true] .gm-arrow { background:#e7c3f6; color:var(--ink); }
+#rsTabs .gm-lit .gm-arrow { background:#e7c3f6; color:var(--ink); }
 #rsTabs .gm-arrow path { stroke-width:2.5; }
 @media (prefers-reduced-motion: no-preference) {
-  #rsTabs .gm-arrow { animation: gm-point 1.85s ease-in-out infinite; }
+  #rsTabs button .gm-arrow { animation: gm-point 1.85s ease-in-out infinite; }
+  #rsTabs.moving button .gm-arrow { animation: none; }
   @keyframes gm-point {
     0%, 50%, 100% { transform: translateX(-2px); }
     15%, 38% { transform: translateX(3px); }
@@ -55,7 +72,7 @@
 }
 @media (max-width: 540px) {
   #method .method { margin-top: 22px; gap: 14px; }
-  #rsTabs button, #rsRhoWrap { font-size: 13.5px; }
+  #rsTabs button, #rsTabs .gm-lit span, #rsRhoWrap { font-size: 13.5px; }
   #rsRhoWrap { gap: 8px; }
   #rsSvg text { font-size: 28px; }
   #rsSvg .gm-sub { font-size: 19px; }
@@ -63,5 +80,5 @@
   #gm-hint { font-size: 13px; min-height: 3em; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #rsTabs::before, #rsTabs button { transition: none; }
+  #rsTabs button { transition: none; }
 }

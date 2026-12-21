@@ -283,7 +283,7 @@
 }
 
 #robots{margin-top:clamp(44px,8svh,100px)}
-#robots.pinned{height:300svh}
+#robots.pinned{height:400svh}
 #robots.pinned #tasks{position:sticky;top:76px;height:calc(100svh - 92px);margin-top:0;padding-top:0;align-content:center}
 #robots:not(.pinned) .attempt{scroll-margin-top:74px}
 #robots:not(.pinned) .attempt+.attempt{border-top:1px solid var(--line);margin-top:42px;padding-top:22px}
