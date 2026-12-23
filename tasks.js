@@ -203,6 +203,8 @@ function setupPair(section,task){
  $('.peak').textContent=values[2]+'%'
  renderRounds($('.rounds'),name)
  const pair=[fail,demo]
+ // Cloned videos may lose the parser-set muted state, and only muted clips may autoplay.
+ pair.forEach(v=>{v.muted=v.defaultMuted=true})
  const rateButtons=all('.speed button')
  function rate(i){
   press(rateButtons,i)
@@ -263,7 +265,7 @@ function setupPair(section,task){
   else if(e.intersectionRatio>=.18)pairVisible=true
   updatePair()
  },{threshold:[0,.18]}).observe(comparison)
-  return {update:updatePair,hold:holdPair}
+  return {update:updatePair,hold:holdPair,clips:pair}
 }
 const original=$('.attempt'), blank=original.cloneNode(true)
 const pairs=trials.map((_,task)=>{
@@ -340,6 +342,27 @@ addEventListener('resize',layoutTasks)
 wide.addEventListener('change',layoutTasks)
 document.fonts.ready.then(layoutTasks)
 layoutTasks()
+// In the pinned layout the other tasks are display:none, so the observer in site.js never wakes their clips.
+// Buffer the open task first, then the others one at a time, so a tab opens on clips that can already play.
+function bufferTasks(){
+  if(!pinned||navigator.connection?.saveData)return
+  const ready=v=>v.readyState>=4||v.error
+  const order=[...pairs.slice(Math.max(0,current)),...pairs.slice(0,Math.max(0,current))]
+  const next=order.find(p=>!p.clips.every(ready))
+  if(!next)return
+  next.clips.forEach(v=>{
+    if(ready(v))return
+    if(!v.dataset.queued){
+      v.dataset.queued=1
+      v.addEventListener('canplaythrough',bufferTasks)
+      v.addEventListener('error',bufferTasks)
+    }
+    v.preload='auto'
+  })
+}
+new IntersectionObserver((es,io)=>{
+  if(es.some(e=>e.isIntersecting)){io.disconnect();bufferTasks()}
+},{rootMargin:'100% 0px'}).observe(reel)
 document.addEventListener('visibilitychange',()=>pairs.forEach(p=>p.update()));
 (() => {
   'use strict'
