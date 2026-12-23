@@ -340,10 +340,6 @@ input[type=range]:disabled { opacity: .35; cursor: default; }
 .rv.in { opacity: 1; transform: none; }
 .words .w { display: inline-block; opacity: 0; transform: translateY(.42em); filter: blur(6px); transition: opacity .8s var(--e-out), transform .9s var(--e-out), filter .8s var(--e-out); transition-delay: calc(var(--i) * 34ms); }
 .words.in .w { opacity: 1; transform: none; filter: none; }
-.js .hero .answer, .js .hero .authors, .js .hero .affil, .js .hero .cta { opacity: 0; transform: translateY(14px); transition: opacity .9s var(--e-out), transform .9s var(--e-out); }
-.js .hero.in .answer { opacity: 1; transform: none; transition-delay: .5s; }
-.js .hero.in .authors, .js .hero.in .affil { opacity: 1; transform: none; transition-delay: .68s; }
-.js .hero.in .cta { opacity: 1; transform: none; transition-delay: .82s; }
 [data-pane]:not([hidden]) { animation: paneIn .6s var(--e-out) both; }
 @keyframes paneIn { from { opacity: 0; transform: translateY(12px); } }
 /* a soft light under the pointer on the cards */
@@ -424,7 +420,6 @@ input[type=range]:disabled { opacity: .35; cursor: default; }
   html { scroll-behavior: auto; }
   .rv { opacity: 1; transform: none; transition: none; }
   .words .w { opacity: 1; transform: none; filter: none; transition: none; }
-  .js .hero .answer, .js .hero .authors, .js .hero .affil, .js .hero .cta { opacity: 1; transform: none; transition: none; }
   [data-pane]:not([hidden]) { animation: none; }
   .tabs .pill, .steps3 .body { transition: none; }
 }

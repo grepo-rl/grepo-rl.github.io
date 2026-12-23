@@ -53,7 +53,8 @@ const spy = new IntersectionObserver(entries => {
 links.forEach(a => { const t = document.querySelector(a.getAttribute('href')); if (t) spy.observe(t); });
 
 /* ---------- reveal on scroll ---------- */
-// headings arrive word by word, as they do in the film; a heading with markup inside it rises as one block
+// headings arrive word by word, as they do in the film; a heading with markup inside it rises as one block.
+// The title block on the first screen does not animate: it and the film are there at once.
 const words = el => {
   if (el.children.length) return false;
   const ws = el.textContent.trim().split(/\s+/); el.textContent = '';
@@ -62,7 +63,6 @@ const words = el => {
 };
 const rv = $$('.sec > h2, .sec > .lead, .glance, .strategies, .choice, .evidence, .scalebox, .method, .details, .simfig, .pairs, .hw, .notes, .bib');
 rv.forEach(e => { if (!(e.tagName === 'H2' && words(e))) e.classList.add('rv'); });
-{ const hero = document.querySelector('.hero'); words(hero.querySelector('h1')); requestAnimationFrame(() => requestAnimationFrame(() => { hero.classList.add('in'); hero.querySelector('h1').classList.add('in'); })); }
 const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
 rv.forEach(e => rio.observe(e));
 
@@ -75,18 +75,36 @@ function fit(cv) {
 }
 function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.height); GrepoLandscape.draw(ctx, cv.width, cv.height, st); }
 
-// The masthead and the scroll sequence use one canvas. Only the paths
-// change when the reader scrolls past the title. There is no wheel capture.
+// Three finetuning paths on one landscape. They are drawn one after another, once, when the figure comes into
+// view; a tab then redraws its own path. Nothing here depends on the scroll position.
 {
-  const section=$('story'),stage=section.firstElementChild,cv=$('lsCanvas'),tabs=$('lsTabs'),copy=$('pathCopy');
+  const section=$('story'),cv=$('lsCanvas'),tabs=$('lsTabs'),copy=$('pathCopy');
   const steps=[
     ['Base-proximal RL','Staying close to the base policy stabilizes training but can preserve its mistakes.'],
     ['Pure RL','With RL alone, the robot can learn better moves, but training can collapse.'],
     ['GREPO','GREPO learns from the robot’s own successes while leaving room to try better moves.']
   ];
+  // Each path owns a stretch of one 0..1 timeline; between two stretches the finished path fades to a ghost.
   const modes=['a','b','c'],seg=[[.014,.294],[.356,.615],[.682,.958]];
-  const media=matchMedia('(min-height: 640px) and (prefers-reduced-motion: no-preference)');
-  let pinned=false,visible=false,active=-1,raf=0,progress=0,lean=0,want=0,t0=null,manual=2,playFrom=0;
+  const DRAW=3400,HOLD=1300,PASS=500;   // ms: draw a path, let it be read, hand over to the next
+  // The tour as [time, position] keys.
+  const tour=[];
+  seg.forEach(([from,to],i)=>{
+    const t=i*(DRAW+HOLD+PASS);
+    tour.push([t,from],[t+DRAW,to]);
+    if(i<2)tour.push([t+DRAW+HOLD,to]);
+  });
+  const along=(keys,t)=>{
+    if(t<=keys[0][0])return keys[0][1];
+    for(let k=1;k<keys.length;k++)if(t<=keys[k][0]){
+      const [t0,v0]=keys[k-1],[t1,v1]=keys[k];
+      return lerp(v0,v1,(t-t0)/(t1-t0));
+    }
+    return keys[keys.length-1][1];
+  };
+  let visible=false,active=-1,raf=0,lean=0,want=0;
+  // Until the figure is seen the landscape waits at the start of the first path; reduced motion shows the last picture.
+  let keys=REDUCED?[[0,seg[2][1]]]:tour,from=null;
   const buttons=steps.map(([label,words],i)=>{
     const b=document.createElement('button');
     b.textContent=label;b.dataset.mode=modes[i];b.setAttribute('aria-controls','path-'+i);
@@ -94,14 +112,10 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
     const p=document.createElement('p'); p.id='path-'+i;p.textContent=words;copy.appendChild(p);
     return b;
   });
-  const [rlKey,bcKey,sumKey]=$$('.vectors .lg',section);
-  let overview=false;
-  const select=(i,intro=false)=>{
-    if(i===active&&intro===overview)return;
+  const [,bcKey,sumKey]=$$('.vectors .lg',section);
+  const select=i=>{
+    if(i===active)return;
     active=i;
-    overview=intro;
-    rlKey.lastChild.textContent=intro?'RL step':'RL gradient';
-    sumKey.lastChild.textContent=intro?'Policy update':'The update';
     // Figure 1a uses Base BC, 1b only the RL term, 1c rescaled Success BC.
     bcKey.hidden=sumKey.hidden=i===1;
     bcKey.lastChild.textContent=i===0?'Base policy':'Recent successes';
@@ -111,41 +125,7 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
       copy.children[k].setAttribute('aria-hidden',String(k!==i));
     });
   };
-  const hero=section.querySelector('.hero'),explain=$('paths');
-  // The pinned stage, as shares of its travel: the title clears and the landscape settles; the first picture
-  // draws its path over MAP; DIVIDE takes that picture away, rests, then brings the comparison in; the three paths
-  // share what is left.
-  const MAP=[.17,.33],DIVIDE=[.36,.46],compareAt=DIVIDE[1];
-  function render(raw,now){
-    const intro=pinned?1-ease(clamp(raw/.1)):1;
-    const reveal=pinned?ease(clamp((raw-.06)/.1)):1;
-    const part=(DIVIDE[1]-DIVIDE[0])*.4;
-    const compare=pinned?.5*ease(clamp((raw-DIVIDE[0])/part))+.5*ease(clamp((raw-DIVIDE[1]+part)/part)):1;
-    const css=stage.style;
-    css.setProperty('--intro',intro);
-    css.setProperty('--reveal',reveal);
-    css.setProperty('--compare',compare);
-    hero.inert=pinned&&intro<.1;
-    tabs.inert=compare<.5;
-    explain.querySelector('.map-title').setAttribute('aria-hidden',!pinned||reveal<.4||compare>.48);
-    if(pinned && raw<compareAt){
-      const simple=compare<.5;
-      select(simple?2:0,simple);
-      const elapsed=(now-t0)/1000,phase=elapsed%9.2;
-      const drift=(1-reveal)*Math.sin(elapsed*.61);
-      css.setProperty('--drift',drift);
-      css.setProperty('--lift',(1-reveal)*Math.sin(elapsed*.9));
-      // Behind the title the path plays on its own clock. As the landscape settles it rewinds to its first step,
-      // and from there the scroll draws it to the summit, so the first picture is complete before it leaves.
-      const loose=.36+.64*clamp((phase-.9)/5.3),drawn=lerp(.36,1,clamp((raw-MAP[0])/(MAP[1]-MAP[0])));
-      paint(cv,{mode:'c',u:lerp(loose,drawn,reveal),lean:lean+.9*drift+.14*Math.sin(compare*Math.PI),relief:1,labels:0,
-        reveal:1,island:0,pulse:phase*.5%1,grain:intro,time:elapsed,
-        pathAlpha:lerp(1-clamp((phase-8.3)/.9),1,reveal)*clamp(1-compare*2)});
-      return;
-    }
-    css.removeProperty('--drift');
-    css.removeProperty('--lift');
-    const v=pinned?clamp((raw-compareAt)/(1-compareAt)):raw;
+  function render(v){
     const i=v<.33?0:v<.65?1:2;
     select(i);
     const [a,b]=seg[i],x=clamp((v-a)/(b-a));
@@ -157,79 +137,30 @@ function paint(cv, st) { const ctx = fit(cv); ctx.clearRect(0, 0, cv.width, cv.h
     paint(cv,{mode:modes[i],u,ghosts,labels:1,lean:lean+Math.sin(v*Math.PI)*.22,
       island:i===2?clamp((v-.65)/.056):0,reveal:1});
   }
-  const top=()=>parseFloat(getComputedStyle(stage).top)||0;
-  const span=()=>Math.max(1,section.offsetHeight-stage.offsetHeight);
-  const measure=()=>clamp((top()-section.getBoundingClientRect().top)/span());
-  // Scrolling down, the stage never plays faster than start to end in FLOOR seconds, so a fast flick is still seen;
-  // the picture then catches up at that pace. Scrolling back up follows the page directly.
-  const FLOOR=8;
-  let last=0,width=0;
   function tick(now){
     raf=0;
-    if(!visible){last=0;return}
-    if(t0===null)t0=now;
-    const dt=last?Math.min(.05,(now-last)/1000):1/60;
-    last=now;
+    if(!visible)return;
     lean+=(want-lean)*.075;
     if(Math.abs(want-lean)<.0005)lean=want;
-    // Fade each heading just before it would slide behind the floating navigation.
-    const crop=pinned ? Math.max(0,nav.getBoundingClientRect().bottom+8-explain.getBoundingClientRect().top) : 0;
-    explain.style.maskImage=crop?'linear-gradient(transparent '+crop+'px,black '+(crop+20)+'px)':'';
-    const timed=REDUCED?1:clamp((now-playFrom)/4700);
-    const target=pinned?measure():lerp(seg[manual][0],seg[manual][1],timed);
-    progress=pinned?Math.min(lerp(progress,target,1-Math.pow(.84,dt*60)),progress+dt/FLOOR):target;
-    if(Math.abs(progress-target)<.0005)progress=target;
-    render(progress,now);
-    if(lean!==want||progress!==target||(pinned?progress<compareAt:timed<1))wake();
-    else last=0;
+    const t=from===null?0:now-from;
+    render(along(keys,t));
+    if(lean!==want||(from!==null&&t<keys[keys.length-1][0]))wake();
   }
   function wake(){if(visible&&!raf)raf=requestAnimationFrame(tick)}
-  function resize(){
-    const was=pinned;
-    pinned=media.matches && hero.querySelector('.hero-text').offsetHeight+153<=innerHeight;
-    section.classList.toggle('pinned',pinned);
-    if(pinned){
-      // Keep the landscape centered behind the title, then glide into the media column.
-      const box=cv.parentElement.getBoundingClientRect(),frame=stage.getBoundingClientRect();
-      stage.style.setProperty('--origin-x', (frame.width/2-box.left-box.width/2)+'px');
-      stage.style.setProperty('--origin-y', (frame.height/2+frame.top-box.top-box.height/2)+'px');
-      const fit=Math.min(cv.clientWidth,1.5*cv.clientHeight);
-      const size=innerWidth>900?Math.max(frame.width*1.27,frame.height*1.92):Math.min(frame.height*1.8,frame.width*4);
-      stage.style.setProperty('--magnify',Math.max(0,size/fit-1));
-      // A phone's toolbar sliding away also fires resize; that must not cut the catching-up short.
-      if(!was||width!==innerWidth)progress=measure();
-    }
-    width=innerWidth;
-    wake();
-  }
-  section.querySelector('.explore').addEventListener('click',e=>{
-    if(!pinned)return;
-    e.preventDefault();
-    scrollTo({top:scrollY+section.getBoundingClientRect().top+(MAP[1]+.01)*span(),behavior:'smooth'});
-  });
-  document.fonts.ready.then(resize);
   buttons.forEach((b,i)=>b.addEventListener('click',()=>{
-    if(pinned){
-      const y=scrollY+section.getBoundingClientRect().top-top();
-      // Draw the chosen path now instead of first replaying the ones before it. The stage is pinned, so the
-      // page can move there at once without anything on screen jumping.
-      progress=Math.max(progress,lerp(compareAt,1,seg[i][0]));
-      scrollTo({top:y+lerp(compareAt,1,seg[i][1])*span(),behavior:'instant'});
-    }else{
-      manual=i;playFrom=performance.now();wake();
-    }
+    keys=REDUCED?[[0,seg[i][1]]]:[[0,seg[i][0]],[DRAW,seg[i][1]]];
+    from=performance.now();wake();
   }));
   cv.addEventListener('pointermove',e=>{
     if(REDUCED||e.pointerType!=='mouse')return;
     const r=cv.getBoundingClientRect();want=clamp((e.clientX-r.left)/r.width-.5,-.5,.5)*1.5;wake();
   });
   cv.addEventListener('pointerleave',()=>{want=0;wake()});
-  addEventListener('scroll',wake,{passive:true});
-  addEventListener('resize',resize);
-  media.addEventListener('change',resize);
-  // Coming back to the stage from elsewhere on the page shows where the page is, without replaying up to it.
-  whenVisible(stage,v=>{visible=v;if(v){if(t0===null)playFrom=performance.now();if(pinned)progress=measure();wake()}},{threshold:0});
-  resize();
+  addEventListener('resize',wake);
+  document.fonts.ready.then(wake);
+  // Paint whenever any of the canvas shows; start the tour once enough of it is on screen to follow.
+  whenVisible(cv,v=>{visible=v;wake()},{threshold:0});
+  const start=whenVisible(cv,v=>{if(!v)return;start.disconnect();if(from===null){from=performance.now();wake()}},{threshold:.45});
 }
 
 /* ---------- paired simulator replays ---------- */
@@ -434,7 +365,7 @@ $$('.strategies article, .choice article, .scalebox, .rescale').forEach(el => {
 // The film lives in the page so a viewer can watch it locally without leaving the paper.
 {
   const film=$('filmVideo'), marks=[[0,'Opening'],[7.5,'Full finetuning'],[24,'Anchor'],[36,'Gradients'],[46,'GREPO'],[55,'Simulation'],[64.5,'Real robots']];
-  // Keep native controls off the affiliation notes until playback starts.
+  // Keep the native controls off the poster until playback starts.
   const start=document.createElement('button');
   start.type='button';
   start.className='film-start';
@@ -464,7 +395,12 @@ $$('.strategies article, .choice article, .scalebox, .rescale').forEach(el => {
   });
   update();
   film.addEventListener('timeupdate',update);
-  document.querySelector('.hero .primary').addEventListener('click',()=>film.play().catch(()=>{}));
+  // The film is on the first screen; the button in the title block brings it fully into view and starts it.
+  document.querySelector('.hero .primary').addEventListener('click',e=>{
+    e.preventDefault();
+    film.scrollIntoView({block:'nearest',behavior:REDUCED?'instant':'smooth'});
+    film.play().catch(()=>{});
+  });
   whenVisible($('ink'),v=>{if(v&&!REDUCED)$('ink').play().catch(()=>{});else $('ink').pause()},{threshold:0.03});
 }
 
@@ -556,19 +492,18 @@ $$('.strategies article, .choice article, .scalebox, .rescale').forEach(el => {
   edges();
 }
 
-/* ---------- videos: nothing is fetched until a clip is about one screen away ----------
-   Every <video> starts with preload="none", so a visitor who never scrolls downloads no video.
-   A clip that comes within a screen of the viewport (or whose task tab opens) reads its metadata,
-   so the first frame, the duration and seeking are ready by the time it is on screen.
-   The film buffers about 5 MB before it can start, so it waits until it is actually on screen. */
+/* ---------- videos: below the first screen, nothing is fetched until a clip is about one screen away ----------
+   The film is on the first screen, so it reads its metadata with the page (preload="metadata" in the markup) and
+   starts quickly when played. Every other <video> starts with preload="none", so a visitor who never scrolls
+   downloads no other video. A clip that comes within a screen of the viewport (or whose task tab opens) reads its
+   metadata, so the first frame, the duration and seeking are ready by the time it is on screen. */
 addEventListener('DOMContentLoaded', () => {
-  const wake = rootMargin => new IntersectionObserver((es, io) => es.forEach(e => {
+  const ahead = new IntersectionObserver((es, io) => es.forEach(e => {
     if (!e.isIntersecting) return;
     io.unobserve(e.target);
     if (e.target.preload === 'none') e.target.preload = 'metadata';
-  }), { rootMargin });
-  const ahead = wake('100% 0px'), onScreen = wake('0px');
-  document.querySelectorAll('video').forEach(v => (v.id === 'filmVideo' ? onScreen : ahead).observe(v));
+  }), { rootMargin: '100% 0px' });
+  document.querySelectorAll('video').forEach(v => { if (v.id !== 'filmVideo') ahead.observe(v); });
 });
 
 })();

@@ -47,15 +47,15 @@
 
 <main id="top">
 
-<!-- ================= hero ================= -->
-<section class="atlas" id="story" aria-label="Three ways to finetune">
-  <div class="atlas-stage">
-<section class="hero">
+<!-- ================= first screen: the title, the authors and the film ================= -->
+<section class="lede hero" id="film" aria-label="Title, authors and research film">
   <div class="hero-text">
-<h1>What <em>Truly Matters</em> in <span class="term">Reinforcement Learning</span><br> Finetuning of Generative Robot&nbsp;Policies?</h1>
-<p class="algo"><b>GREPO</b><span>Gradient-Rescaled Off-Policy Optimization</span></p>
-<div class="byline"><span class="author-run"><a href="https://harroldx.github.io/" target="_blank" rel="noopener noreferrer">Jiawei Xia<sup>1*</sup></a><a href="https://felixyangucas.com/" target="_blank" rel="noopener noreferrer">Feiyang Yang<sup>1*</sup></a><a href="https://t6-thu.github.io/" target="_blank" rel="noopener noreferrer">Haoyi Niu<sup>1*✉</sup></a><a href="https://ryanxhr.github.io/" target="_blank" rel="noopener noreferrer">Haoran Xu<sup>2</sup></a></span><span class="author-run"><a href="https://edisiondyli.github.io/" target="_blank" rel="noopener noreferrer">Dayou Li<sup>3</sup></a><a href="https://phai-lab.github.io/" target="_blank" rel="noopener noreferrer">Zhiwen Fan<sup>3</sup></a><a href="https://msc.berkeley.edu/people/tomizuka.html" target="_blank" rel="noopener noreferrer">Masayoshi Tomizuka<sup>1†</sup></a></span><span class="author-run"><a href="https://warshallrho.github.io/" target="_blank" rel="noopener noreferrer">Ruihai Wu<sup>1†</sup></a><a href="https://hybrid-robotics.berkeley.edu/koushil/" target="_blank" rel="noopener noreferrer">Koushil Sreenath<sup>1†</sup></a></span></div>
-<div class="affiliations"><span><img src="berkeley.webp" alt="" width="52" height="52"><span><sup>1</sup> UC Berkeley</span></span><span><img src="austin.webp" alt="" width="52" height="52"><span><sup>2</sup> UT Austin</span></span><span><img src="tamu.webp" alt="" width="52" height="52"><span><sup>3</sup> Texas A&amp;M University</span></span></div>
+    <h1>What <em>Truly Matters</em> in <span class="term">Reinforcement Learning</span><br> Finetuning of Generative Robot&nbsp;Policies?</h1>
+    <p class="algo"><b>GREPO</b><span>Gradient-Rescaled Off-Policy Optimization</span></p>
+  </div>
+  <div class="hero-meta">
+    <div class="byline"><span class="author-run"><a href="https://harroldx.github.io/" target="_blank" rel="noopener noreferrer">Jiawei Xia<sup>1*</sup></a><a href="https://felixyangucas.com/" target="_blank" rel="noopener noreferrer">Feiyang Yang<sup>1*</sup></a><a href="https://t6-thu.github.io/" target="_blank" rel="noopener noreferrer">Haoyi Niu<sup>1*✉</sup></a><a href="https://ryanxhr.github.io/" target="_blank" rel="noopener noreferrer">Haoran Xu<sup>2</sup></a></span><span class="author-run"><a href="https://edisiondyli.github.io/" target="_blank" rel="noopener noreferrer">Dayou Li<sup>3</sup></a><a href="https://phai-lab.github.io/" target="_blank" rel="noopener noreferrer">Zhiwen Fan<sup>3</sup></a><a href="https://msc.berkeley.edu/people/tomizuka.html" target="_blank" rel="noopener noreferrer">Masayoshi Tomizuka<sup>1†</sup></a></span><span class="author-run"><a href="https://warshallrho.github.io/" target="_blank" rel="noopener noreferrer">Ruihai Wu<sup>1†</sup></a><a href="https://hybrid-robotics.berkeley.edu/koushil/" target="_blank" rel="noopener noreferrer">Koushil Sreenath<sup>1†</sup></a></span></div>
+    <div class="affiliations"><span><img src="berkeley.webp" alt="" width="52" height="52"><span><sup>1</sup> UC Berkeley</span></span><span><img src="austin.webp" alt="" width="52" height="52"><span><sup>2</sup> UT Austin</span></span><span><img src="tamu.webp" alt="" width="52" height="52"><span><sup>3</sup> Texas A&amp;M University</span></span></div>
     <div class="author-notes">
       <span><sup>*</sup> Equal contribution with random order.</span>
       <span><sup>†</sup> Equal Advising.</span>
@@ -66,13 +66,25 @@
       <span class="btn" role="link" aria-disabled="true"><svg width="17" height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 2h8l4 4v12H4zM12 2v5h4M7 10h6m-6 3h5"/></svg>Paper</span>
       <a class="btn" href="#cite">BibTeX</a>
       <span class="btn" role="link" aria-disabled="true"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>Code <small>Coming soon</small></span>
+    </div></div>
+  </div>
+  <div class="wrap feature-pair film-pair">
+    <div class="film-media">
+      <div class="player"><video id="filmVideo" controls playsinline preload="metadata" poster="GREPO.jpg" src="GREPO.mp4" aria-label="GREPO research film with English subtitles"></video></div>
+      <div id="chapters" role="group" aria-label="Jump to a chapter in the film"></div>
+    </div>
+    <div class="film-abstract">
+      <h2>Abstract</h2>
+      <p>How can a robot improve beyond its demonstrations without losing what it learned? Reinforcement learning (RL) can correct the initial policy’s mistakes, but training can collapse.</p>
+      <p><strong>GREPO</strong> guides RL by imitating the robot’s own recent successes. Rescaling the imitation gradient leaves room for RL to explore better actions.</p>
+      <p>GREPO reaches <strong>over 90% success</strong> in all 12 simulation settings and improves performance on three real-world tasks.</p>
     </div>
   </div>
-</div>
-  <a class="explore" href="#paths"><span>Finetuning for <strong>higher task success</strong></span> <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 2v18m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>
 </section>
 
-    <div class="wrap feature-pair landscape-spread">
+<!-- ================= three ways to finetune ================= -->
+<section class="atlas" id="story" aria-label="Three ways to finetune">
+  <div class="wrap feature-pair landscape-spread">
     <figure class="relief">
       <div class="landscape-view">
         <canvas id="lsCanvas" aria-label="Illustration of a robot policy improving over successive updates."></canvas>
@@ -82,31 +94,11 @@
       </figcaption>
     </figure>
     <div class="explain" id="paths">
-      <div class="map-title">
-        <h2>Finetuning for <em>higher success.</em></h2>
-        <p>Each point represents a robot policy. Darker purple means a higher task success rate.</p>
-        <p>Follow the <b class="path-blue">blue path</b> from the open circle. <b class="path-purple">RL</b> proposes a step. <b class="path-gold">Recent successes</b> guide it.</p>
-      </div>
       <h2>Three ways <em>to finetune.</em></h2>
-      <p class="static-guide">Each point represents a robot policy. Darker purple means a higher task success rate.</p>
+      <p class="guide">Each point represents a robot policy. Darker purple means a higher task success rate.</p>
       <div id="lsTabs" role="group" aria-label="Finetuning strategy"></div>
       <div class="path-copy" id="pathCopy"></div>
     </div>
-    </div>
-  </div>
-</section>
-<section class="wrap feature-pair" id="film" aria-label="Research film">
-  <div class="film-media">
-  <div class="player"><video id="filmVideo" controls playsinline preload="none" poster="cover.jpg" src="GREPO.mp4" aria-label="GREPO research film with English subtitles"></video></div>
-  <div class="chapter-list">
-    <div id="chapters" role="group" aria-label="Jump to a chapter in the film"></div>
-  </div>
-  </div>
-  <div class="film-abstract">
-    <h2>Abstract</h2>
-    <p>How can a robot improve beyond its demonstrations without losing what it learned? Reinforcement learning (RL) can correct the initial policy’s mistakes, but training can collapse.</p>
-    <p><strong>GREPO</strong> guides RL by imitating the robot’s own recent successes. Rescaling the imitation gradient leaves room for RL to explore better actions.</p>
-    <p>GREPO reaches <strong>over 90% success</strong> in all 12 simulation settings and improves performance on three real-world tasks.</p>
   </div>
 </section>
 
