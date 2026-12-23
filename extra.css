@@ -313,6 +313,8 @@
  .atlas .explain h2{text-wrap:balance}
  .atlas .vectors{font-size:12px;gap:10px}
  .atlas .explain{min-height:174px;display:flex;flex-direction:column;justify-content:center}
+ .atlas #lsTabs{width:100%;margin-inline:0}
+ .atlas #lsTabs button{flex:1 1 auto;white-space:nowrap}
  .hero .affiliations{justify-content:space-evenly}
  .hero .author-notes{font-size:12px}
 }

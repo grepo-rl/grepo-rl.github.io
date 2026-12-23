@@ -89,7 +89,9 @@
   const seg = (u, a, b) => clamp((u - a) / (b - a));
   const ease = u => 1 - Math.pow(1 - u, 3);
   let PR = (x, y) => [x, y], DS = 1, REL = 0;
-  const lift = on => { if (!on || REL <= 0) return; /* marks on the surface throw a small shadow of their own */ return 1; };
+  // Marks on the surface throw a small shadow of their own, but only at full strength: WebKit paints a shadowed shape
+  // opaque whatever globalAlpha says, so a mark that is being faded (a pathway shown earlier) is drawn flat.
+  const lift = (ctx, on) => on && REL > 0 && ctx.globalAlpha > .995;
 
   function arrow(ctx, x0, y0, x1, y1, color, w, u, o = {}) {
     if (u <= 0) return;
@@ -98,7 +100,7 @@
     if (L < 1) return;
     const ang = Math.atan2(q[1] - p[1], q[0] - p[0]), hw = (o.head || 3.4) * w, hl = Math.min(hw * 1.25, L * .8);
     ctx.save(); ctx.globalAlpha *= (o.alpha == null ? 1 : o.alpha);
-    if (lift(!o.dash)) { ctx.shadowColor = `rgba(38,44,78,${.22 * REL})`; ctx.shadowBlur = w * 1.5 * DS; ctx.shadowOffsetY = w * .9 * DS; }
+    if (lift(ctx, !o.dash)) { ctx.shadowColor = `rgba(38,44,78,${.22 * REL})`; ctx.shadowBlur = w * 1.5 * DS; ctx.shadowOffsetY = w * .9 * DS; }
     ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
     if (o.dash) ctx.setLineDash(o.dash.map(d => d * w));
     ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0] - Math.cos(ang) * hl * .7, q[1] - Math.sin(ang) * hl * .7); ctx.stroke();
@@ -114,7 +116,7 @@
     const mx = (p[0] + q[0]) / 2 + (q[1] - p[1]) * k, my = (p[1] + q[1]) / 2 - (q[0] - p[0]) * k;
     const at = t => [(1 - t) * (1 - t) * p[0] + 2 * (1 - t) * t * mx + t * t * q[0], (1 - t) * (1 - t) * p[1] + 2 * (1 - t) * t * my + t * t * q[1]];
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
-    if (lift(true)) { ctx.shadowColor = `rgba(38,44,78,${.22 * REL})`; ctx.shadowBlur = w * 1.5 * DS; ctx.shadowOffsetY = w * .9 * DS; }
+    if (lift(ctx, true)) { ctx.shadowColor = `rgba(38,44,78,${.22 * REL})`; ctx.shadowBlur = w * 1.5 * DS; ctx.shadowOffsetY = w * .9 * DS; }
     const n = 28; for (let i = 0; i <= n; i++) { const t = u * i / n, a = at(t), s = PR(a[0], a[1]); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }
     ctx.stroke(); ctx.restore();
     const a = at(Math.max(0, u - .06)), b = at(u);
@@ -128,12 +130,12 @@
     const s = PR(p[0], p[1]);
     ctx.save();
     if (pulse > 0) { ctx.beginPath(); ctx.arc(s[0], s[1], r * (1.2 + pulse * 1.5), 0, 7); ctx.strokeStyle = `rgba(86,120,149,${.4 * (1 - pulse)})`; ctx.lineWidth = r * .22; ctx.stroke(); }
-    if (lift(true)) { ctx.shadowColor = `rgba(38,44,78,${.28 * REL})`; ctx.shadowBlur = r * .9 * DS; ctx.shadowOffsetY = r * .35 * DS; }
+    if (lift(ctx, true)) { ctx.shadowColor = `rgba(38,44,78,${.28 * REL})`; ctx.shadowBlur = r * .9 * DS; ctx.shadowOffsetY = r * .35 * DS; }
     ctx.beginPath(); ctx.arc(s[0], s[1], r, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowColor = 'transparent'; ctx.lineWidth = r * .42; ctx.strokeStyle = C.sum; ctx.stroke(); ctx.restore();
   }
   function dot(ctx, p, r, u = 1) {
     if (u <= 0) return; const k = ease(clamp(u)), b = 1 + .35 * Math.sin(Math.PI * clamp(u)), s = PR(p[0], p[1]);
-    ctx.save(); if (lift(true)) { ctx.shadowColor = `rgba(38,44,78,${.3 * REL})`; ctx.shadowBlur = r * .9 * DS; ctx.shadowOffsetY = r * .35 * DS; }
+    ctx.save(); if (lift(ctx, true)) { ctx.shadowColor = `rgba(38,44,78,${.3 * REL})`; ctx.shadowBlur = r * .9 * DS; ctx.shadowOffsetY = r * .35 * DS; }
     ctx.beginPath(); ctx.arc(s[0], s[1], r * k * (u < 1 ? b : 1), 0, 7); ctx.fillStyle = C.deep; ctx.fill(); ctx.restore();
   }
   function label(ctx, text, x, y, px, o = {}) {
